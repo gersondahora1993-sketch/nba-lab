@@ -1450,7 +1450,8 @@ async function getFootballSlate(comp, date) {
   const dates = date ? [date] : [];
   if (!date) {
     const today = new Date();
-    for (let i = 0; i < 3; i += 1) {
+    // Apenas hoje e ontem - muito mais rápido que 3 dias
+    for (let i = 0; i < 2; i += 1) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       dates.push(espnDateStr(d));
@@ -1459,10 +1460,11 @@ async function getFootballSlate(comp, date) {
   const comps = comp ? [FOOTBALL_COMPETITIONS[comp]] : Object.values(FOOTBALL_COMPETITIONS);
   const results = [];
   const seenIds = new Set();
-  for (const c of comps) {
+  // Busca todas as competições em paralelo (muito mais rápido)
+  await Promise.all(comps.map(async (c) => {
     for (const d of dates) {
       try {
-        const json = await footballFetch(`${ESPN_FOOTBALL_SITE}/${c.id}/scoreboard?dates=${d}`);
+        const json = await footballFetch(`${ESPN_FOOTBALL_SITE}/${c.id}/scoreboard?dates=${d}`, 15000);
         const league = json?.leagues?.[0] || {};
         const events = json?.events || [];
         for (const event of events) {
@@ -1470,9 +1472,9 @@ async function getFootballSlate(comp, date) {
           seenIds.add(String(event.id));
           const compData = event.competitions?.[0];
           if (!compData) continue;
-          const competitors = (compData.competitors || []).map((c) => footballCompetitorFromScoreboard(c));
-          const home = competitors.find((c) => c.homeAway === 'home');
-          const away = competitors.find((c) => c.homeAway === 'away');
+          const competitors = (compData.competitors || []).map((cc) => footballCompetitorFromScoreboard(cc));
+          const home = competitors.find((cc) => cc.homeAway === 'home');
+          const away = competitors.find((cc) => cc.homeAway === 'away');
           const odds = compData?.odds?.[0];
           results.push({
             id: String(event.id),
@@ -1506,7 +1508,7 @@ async function getFootballSlate(comp, date) {
         }
       } catch { /* sem dados nesta data/competição */ }
     }
-  }
+  }));
   results.sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
   return { games: results };
 }
@@ -1516,18 +1518,20 @@ async function getFootballTeam(teamId, compId) {
     const games = [];
     const dates = [];
     const today = new Date();
-    for (let i = 0; i < 90; i += 1) {
+    // Apenas últimas 15 datas - suficiente para L20 e muito mais rápido
+    for (let i = 0; i < 15; i += 1) {
       const d = new Date(today);
       d.setDate(d.getDate() - i);
       dates.push(espnDateStr(d));
     }
     const compKeys = compId ? Object.keys(FOOTBALL_COMPETITIONS).filter((k) => FOOTBALL_COMPETITIONS[k].id === compId) : Object.keys(FOOTBALL_COMPETITIONS);
-    for (const ck of compKeys) {
-      const c = FOOTBALL_COMPETITIONS[ck];
+    // Busca todas as competições e datas em paralelo
+    await Promise.all(comps.map(async (c) => {
+      const ck = c.id;
       for (const d of dates) {
         if (games.length >= 30) break;
         try {
-          const json = await footballFetch(`${ESPN_FOOTBALL_SITE}/${c.id}/scoreboard?dates=${d}`);
+          const json = await footballFetch(`${ESPN_FOOTBALL_SITE}/${ck}/scoreboard?dates=${d}`, 15000);
           for (const event of json?.events || []) {
             if (games.length >= 30) break;
             const compData = event.competitions?.[0];
@@ -1550,10 +1554,8 @@ async function getFootballTeam(teamId, compId) {
             });
           }
         } catch { /* skip */ }
-        if (games.length >= 30) break;
       }
-      if (games.length >= 30) break;
-    }
+    }));
     games.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
     return { teamId, games: games.slice(0, 20), played: games.filter((g) => g.status === 'completed').length };
   });

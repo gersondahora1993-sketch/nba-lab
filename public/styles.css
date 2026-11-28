@@ -705,6 +705,12 @@ select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 
 select:focus, input:focus { border-color: rgba(255, 45, 70, 0.6); box-shadow: 0 0 0 3px rgba(255, 45, 70, 0.1); }
 
 .picker-bar { display: flex; gap: 14px; align-items: center; padding: 13px 15px; margin-bottom: 16px; }
+.skeleton-text { display: block; height: 14px; border-radius: 4px; background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.04) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+.skeleton-text.lg { height: 20px; width: 60%; }
+.skeleton-text.md { height: 12px; width: 40%; }
+.skeleton-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--line); }
+.skeleton-loading { display: flex; align-items: center; gap: 10px; padding: 20px; border-radius: 14px; background: rgba(15, 23, 42, 0.6); border: 1px solid var(--line); color: var(--muted); }
+@keyframes shimmer { 0% { background-position: 200% 0%; } 100% { background-position: -200% 0%; } }
 .picker-bar .picker { flex: 1; }
 .inline-select { width: auto; }
 

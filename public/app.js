@@ -57,9 +57,6 @@ const PAGE_META = {
   players: ['Jogadores', 'Análise de mercados com linha, odd da 99play e aproveitamento L5/L10/L20.'],
   combos: ['Combos', 'Média, mediana e aproveitamento contra a linha de over/under.'],
   compare: ['Comparador', 'Dois jogadores lado a lado, com perfil e produção.'],
-  'football-overview': ['Futebol — Visão geral', 'Jogos do dia, melhores entradas e estatísticas de futebol.'],
-  'football-teams': ['Times — Futebol', 'Gols, escanteios, cartões, chutes e odds por mercado.'],
-  'football-players': ['Jogadores — Futebol', 'Gols, assistências, finalizações, desarmes e defesas.'],
 };
 
 const state = {
@@ -90,21 +87,6 @@ const state = {
   insightsToken: 0,
   leaders: [],
   leadersPromise: null,
-
-  // Futebol
-  football: {
-    competitions: [],
-    competitionId: null,
-    slate: [],
-    slateDate: '',
-    teamId: null,
-    teamLast: 5,
-    teamData: null,
-    playerId: null,
-    playerLast: 5,
-    playerData: null,
-    bestBets: [],
-  },
 };
 
 let teamToken = 0;
@@ -112,9 +94,6 @@ let compareTeamToken = 0;
 let playerToken = 0;
 let comboToken = 0;
 let compareToken = 0;
-let footballToken = 0;
-let footballTeamToken = 0;
-let footballPlayerToken = 0;
 const pluginSeq = 0;
 const charts = new Map();
 const seriesPromises = new Map();
@@ -449,9 +428,6 @@ function goTo(view) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
   if (view === 'overview' && !state.slateLoaded) loadSlate();
   if (view === 'combos' && !state.comboData) ensureCombo();
-  if (view === 'football-overview' && !state.football.slateDate) loadFootballOverview();
-  if (view === 'football-teams') loadFootballTeam();
-  if (view === 'football-players') loadFootballPlayer();
 }
 
 function bindNavigation() {
@@ -3866,20 +3842,11 @@ async function initFootball() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
+document.addEventListener('DOMContentLoaded', () => {
   try { bindAnalysis(); } catch (e) { console.error('bindAnalysis error', e); }
   try { bindTeamAnalysis(); } catch (e) { console.error('bindTeamAnalysis error', e); }
-  try { bindFootballNavigation(); } catch (e) { console.error('bindFootballNavigation error', e); }
-  try { bindDashboardNav(); } catch (e) { console.error('bindDashboardNav error', e); }
   try { init(); } catch (e) { console.error('init error', e); }
-  
-  // Pequeno atraso para estabilizar o carregamento inicial
-  await new Promise(r => setTimeout(r, 800));
-  
-  try { await initFootball(); } catch (e) { console.error('initFootball error', e); }
-  try { await loadDashboardStats(); } catch (e) { console.error('loadDashboardStats error', e); }
-  try { await loadBestBets(); } catch (e) { console.error('loadBestBets error', e); }
-  try { await loadDashboardFootballSlate(); } catch (e) { console.error('loadDashboardFootballSlate error', e); }
+
   if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
